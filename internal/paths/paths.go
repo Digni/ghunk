@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 )
 
-// UserConfigDir returns the per-user config directory for hunk
-// ($XDG_CONFIG_HOME/hunk or $HOME/.config/hunk).
+// UserConfigDir returns the per-user config directory for ghunk
+// ($XDG_CONFIG_HOME/ghunk or $HOME/.config/ghunk).
 func UserConfigDir() string {
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return filepath.Join(xdg, "hunk")
+		return filepath.Join(xdg, "ghunk")
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, ".config", "hunk")
+		return filepath.Join(home, ".config", "ghunk")
 	}
 	return ""
 }
@@ -27,11 +27,11 @@ func UserConfigPath() string {
 	return filepath.Join(dir, "config.toml")
 }
 
-// RepoConfigPath walks ancestors of cwd looking for .hunk/config.toml.
+// RepoConfigPath walks ancestors of cwd looking for .ghunk/config.toml.
 func RepoConfigPath(cwd string) string {
 	dir := cwd
 	for {
-		candidate := filepath.Join(dir, ".hunk", "config.toml")
+		candidate := filepath.Join(dir, ".ghunk", "config.toml")
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
 			return candidate
 		}
@@ -46,9 +46,9 @@ func RepoConfigPath(cwd string) string {
 // RuntimeDir returns the directory used for daemon lock/metadata files.
 func RuntimeDir() string {
 	if rt := os.Getenv("XDG_RUNTIME_DIR"); rt != "" {
-		return filepath.Join(rt, "hunk-mcp")
+		return filepath.Join(rt, "ghunk-mcp")
 	}
-	return filepath.Join(os.TempDir(), "hunk-mcp")
+	return filepath.Join(os.TempDir(), "ghunk-mcp")
 }
 
 // BundledSkillPath returns the path to the bundled hunk-review skill file.

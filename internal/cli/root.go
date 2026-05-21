@@ -34,7 +34,7 @@ func Execute(r Runner) error {
 
 func newRoot(r Runner) *cobra.Command {
 	root := &cobra.Command{
-		Use:           "hunk",
+		Use:           "ghunk",
 		Short:         "Desktop-inspired terminal diff viewer for agent-authored changesets",
 		Version:       version.Resolve(),
 		SilenceUsage:  true,
@@ -231,7 +231,7 @@ func newDaemonCmd(r Runner) *cobra.Command {
 		},
 	}
 	cmd.AddCommand(serve)
-	// `hunk mcp serve` is an accepted alias of daemon serve.
+	// `ghunk mcp serve` is an accepted alias of daemon serve.
 	cmd.Aliases = []string{"mcp"}
 	return cmd
 }

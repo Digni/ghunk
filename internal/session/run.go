@@ -1,4 +1,4 @@
-// Package session implements the `hunk session ...` agent-control commands
+// Package session implements the `ghunk session ...` agent-control commands
 // (CLI side) and the TUI-side broker bridge that registers a live session and
 // responds to dispatched commands.
 package session
@@ -218,7 +218,7 @@ func runReload(tokens []string) error {
 		return err
 	}
 	if len(nested) == 0 {
-		return fmt.Errorf("pass the replacement command after `--`, e.g. `hunk session reload --repo . -- diff`")
+		return fmt.Errorf("pass the replacement command after `--`, e.g. `ghunk session reload --repo . -- diff`")
 	}
 	params, _ := json.Marshal(map[string]any{
 		"tokens": nested,
@@ -336,23 +336,23 @@ func indexOf(s []string, v string) int {
 
 func helpText() string {
 	return strings.Join([]string{
-		"Usage: hunk session <subcommand> [options]",
+		"Usage: ghunk session <subcommand> [options]",
 		"",
-		"  hunk session list [--json]",
-		"  hunk session get (<session-id> | --repo <path>) [--json]",
-		"  hunk session context (<session-id> | --repo <path>) [--json]",
-		"  hunk session review (<session-id> | --repo <path>) [--include-patch] [--include-notes]",
-		"  hunk session navigate (<session-id> | --repo <path>) --file <path> (--hunk <n> | --old-line <n> | --new-line <n>)",
-		"  hunk session reload (<session-id> | --repo <path>) [--source <path>] -- diff [ref]",
-		"  hunk session comment add (<session-id> | --repo <path>) --file <path> (--old-line <n> | --new-line <n>) --summary <text>",
-		"  hunk session comment apply (<session-id> | --repo <path>) --stdin",
-		"  hunk session comment list (<session-id> | --repo <path>) [--type <live|all|ai|agent|user>]",
-		"  hunk session comment rm (<session-id> | --repo <path>) <comment-id>",
-		"  hunk session comment clear (<session-id> | --repo <path>) --yes",
+		"  ghunk session list [--json]",
+		"  ghunk session get (<session-id> | --repo <path>) [--json]",
+		"  ghunk session context (<session-id> | --repo <path>) [--json]",
+		"  ghunk session review (<session-id> | --repo <path>) [--include-patch] [--include-notes]",
+		"  ghunk session navigate (<session-id> | --repo <path>) --file <path> (--hunk <n> | --old-line <n> | --new-line <n>)",
+		"  ghunk session reload (<session-id> | --repo <path>) [--source <path>] -- diff [ref]",
+		"  ghunk session comment add (<session-id> | --repo <path>) --file <path> (--old-line <n> | --new-line <n>) --summary <text>",
+		"  ghunk session comment apply (<session-id> | --repo <path>) --stdin",
+		"  ghunk session comment list (<session-id> | --repo <path>) [--type <live|all|ai|agent|user>]",
+		"  ghunk session comment rm (<session-id> | --repo <path>) <comment-id>",
+		"  ghunk session comment clear (<session-id> | --repo <path>) --yes",
 		"",
 	}, "\n")
 }
 
 func commentHelp() string {
-	return "Usage: hunk session comment <add|apply|list|rm|clear> ...\n"
+	return "Usage: ghunk session comment <add|apply|list|rm|clear> ...\n"
 }

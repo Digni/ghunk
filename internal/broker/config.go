@@ -23,15 +23,15 @@ const (
 // ResolveConfig derives the broker config from the environment.
 func ResolveConfig() Config {
 	cfg := Config{Host: defaultHost, Port: defaultPort}
-	if h := os.Getenv("HUNK_MCP_HOST"); h != "" {
+	if h := os.Getenv("GHUNK_MCP_HOST"); h != "" {
 		cfg.Host = h
 	}
-	if p := os.Getenv("HUNK_MCP_PORT"); p != "" {
+	if p := os.Getenv("GHUNK_MCP_PORT"); p != "" {
 		if n, err := strconv.Atoi(p); err == nil {
 			cfg.Port = n
 		}
 	}
-	if os.Getenv("HUNK_MCP_UNSAFE_ALLOW_REMOTE") == "1" {
+	if os.Getenv("GHUNK_MCP_UNSAFE_ALLOW_REMOTE") == "1" {
 		cfg.AllowRemote = true
 	}
 	// Enforce loopback unless explicitly overridden.

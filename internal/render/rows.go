@@ -137,15 +137,17 @@ func stackHunkRows(f model.DiffFile, fileIndex, hunkIndex int, h model.Hunk, th 
 		codeWidth = 1
 	}
 
-	for _, line := range h.Lines {
+	spans := HighlightHunk(h.Lines, f.Language, th)
+	emph := computeEmphasis(h.Lines)
+
+	for idx, line := range h.Lines {
 		sign, signFg, bg, contentBg := lineColors(line.Kind, th)
 		var b strings.Builder
 		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color(signFg)).Background(lipgloss.Color(bg)).Render(sign))
 		if opts.ShowLineNumbers {
 			b.WriteString(gutterCell(line.OldLineNumber, line.NewLineNumber, digits, th))
 		}
-		code := expandTabs(line.Text)
-		b.WriteString(renderCode(code, f.Language, th, contentBg, codeWidth, opts.WrapLines))
+		b.WriteString(renderSpans(spans[idx], th.Text, contentBg, emphasisColors(line.Kind, th), emph[idx], codeWidth, opts.WrapLines))
 		rows = append(rows, Row{
 			Kind: RowCode, FileID: f.ID, FileIndex: fileIndex, HunkIndex: hunkIndex,
 			Text: b.String(), AnchorOld: line.OldLineNumber, AnchorNew: line.NewLineNumber,
@@ -159,7 +161,7 @@ func splitHunkRows(f model.DiffFile, fileIndex, hunkIndex int, h model.Hunk, th 
 	type cell struct {
 		kind model.LineKind
 		num  int
-		text string
+		src  int // index into h.Lines, -1 for empty padding
 	}
 	// Pair contiguous deletions with additions; context aligns on both sides.
 	var left, right []cell
@@ -168,18 +170,18 @@ func splitHunkRows(f model.DiffFile, fileIndex, hunkIndex int, h model.Hunk, th 
 		l := h.Lines[i]
 		switch l.Kind {
 		case model.LineContext:
-			left = append(left, cell{model.LineContext, l.OldLineNumber, l.Text})
-			right = append(right, cell{model.LineContext, l.NewLineNumber, l.Text})
+			left = append(left, cell{model.LineContext, l.OldLineNumber, i})
+			right = append(right, cell{model.LineContext, l.NewLineNumber, i})
 			i++
 		default:
 			// Gather a run of deletions then additions.
 			var d, a []cell
 			for i < len(h.Lines) && h.Lines[i].Kind == model.LineDeletion {
-				d = append(d, cell{model.LineDeletion, h.Lines[i].OldLineNumber, h.Lines[i].Text})
+				d = append(d, cell{model.LineDeletion, h.Lines[i].OldLineNumber, i})
 				i++
 			}
 			for i < len(h.Lines) && h.Lines[i].Kind == model.LineAddition {
-				a = append(a, cell{model.LineAddition, h.Lines[i].NewLineNumber, h.Lines[i].Text})
+				a = append(a, cell{model.LineAddition, h.Lines[i].NewLineNumber, i})
 				i++
 			}
 			n := len(d)
@@ -190,16 +192,19 @@ func splitHunkRows(f model.DiffFile, fileIndex, hunkIndex int, h model.Hunk, th 
 				if k < len(d) {
 					left = append(left, d[k])
 				} else {
-					left = append(left, cell{kind: "empty"})
+					left = append(left, cell{kind: "empty", src: -1})
 				}
 				if k < len(a) {
 					right = append(right, a[k])
 				} else {
-					right = append(right, cell{kind: "empty"})
+					right = append(right, cell{kind: "empty", src: -1})
 				}
 			}
 		}
 	}
+
+	spans := HighlightHunk(h.Lines, f.Language, th)
+	emph := computeEmphasis(h.Lines)
 
 	gutter := 0
 	if opts.ShowLineNumbers {
@@ -215,8 +220,8 @@ func splitHunkRows(f model.DiffFile, fileIndex, hunkIndex int, h model.Hunk, th 
 	for idx := range left {
 		lc := left[idx]
 		rc := right[idx]
-		leftStr := splitCell(lc.kind, lc.num, lc.text, f.Language, th, digits, colCode, opts)
-		rightStr := splitCell(rc.kind, rc.num, rc.text, f.Language, th, digits, colCode, opts)
+		leftStr := splitCell(lc.kind, lc.num, lc.src, spans, emph, th, digits, colCode, opts)
+		rightStr := splitCell(rc.kind, rc.num, rc.src, spans, emph, th, digits, colCode, opts)
 		sep := lipgloss.NewStyle().Background(lipgloss.Color(th.Background)).Render(" ")
 		rows = append(rows, Row{
 			Kind: RowCode, FileID: f.ID, FileIndex: fileIndex, HunkIndex: hunkIndex,
@@ -226,8 +231,8 @@ func splitHunkRows(f model.DiffFile, fileIndex, hunkIndex int, h model.Hunk, th 
 	return rows
 }
 
-func splitCell(kind model.LineKind, num int, text, language string, th theme.Theme, digits, codeWidth int, opts Options) string {
-	if kind == "empty" {
+func splitCell(kind model.LineKind, num, src int, spans [][]Span, emph []emRange, th theme.Theme, digits, codeWidth int, opts Options) string {
+	if kind == "empty" || src < 0 {
 		return padBg("", th.ContextBg, th.Text, 1+condInt(opts.ShowLineNumbers, digits+1)+codeWidth)
 	}
 	sign, signFg, bg, contentBg := lineColors(kind, th)
@@ -236,7 +241,15 @@ func splitCell(kind model.LineKind, num int, text, language string, th theme.The
 	if opts.ShowLineNumbers {
 		b.WriteString(numCell(num, digits, th))
 	}
-	b.WriteString(renderCode(expandTabs(text), language, th, contentBg, codeWidth, opts.WrapLines))
+	lineSp := []Span{}
+	if src < len(spans) {
+		lineSp = spans[src]
+	}
+	em := emRange{}
+	if src < len(emph) {
+		em = emph[src]
+	}
+	b.WriteString(renderSpans(lineSp, th.Text, contentBg, emphasisColors(kind, th), em, codeWidth, opts.WrapLines))
 	return b.String()
 }
 
@@ -303,35 +316,67 @@ func numCell(n, digits int, th theme.Theme) string {
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(th.LineNumberFg)).Background(lipgloss.Color(th.LineNumberBg)).Render(body)
 }
 
-// renderCode lays out the code text with per-span syntax colors over a uniform
-// background, padded or truncated to codeWidth.
-func renderCode(code, language string, th theme.Theme, bg string, codeWidth int, wrap bool) string {
-	spans := Highlight(code, language, th)
+// renderSpans lays out pre-highlighted spans over the diff background, applying
+// the emphasis background to runes inside the word-diff range, then pads or
+// truncates to codeWidth.
+func renderSpans(spans []Span, defaultFg, bg, emphBg string, em emRange, codeWidth int, wrap bool) string {
 	var b strings.Builder
-	used := 0
-	for _, sp := range spans {
-		if used >= codeWidth && !wrap {
-			break
+	used := 0 // display columns consumed
+	pos := 0  // rune index across all spans
+	truncated := false
+
+	emit := func(text, fg, segBg string) {
+		if text == "" || truncated {
+			return
 		}
-		text := sp.Text
 		if !wrap && used+lipgloss.Width(text) > codeWidth {
 			text = truncateToWidth(text, codeWidth-used)
+			truncated = true
+		}
+		if text == "" {
+			return
+		}
+		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color(fg)).Background(lipgloss.Color(segBg)).Render(text))
+		used += lipgloss.Width(text)
+	}
+
+	for _, sp := range spans {
+		if truncated {
+			break
 		}
 		fg := sp.FG
 		if fg == "" {
-			fg = th.Text
+			fg = defaultFg
 		}
-		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color(fg)).Background(lipgloss.Color(bg)).Render(text))
-		used += lipgloss.Width(text)
-		if used >= codeWidth && !wrap {
-			break
+		runes := []rune(sp.Text)
+		segStart := 0
+		curEmph := em.active() && inRange(em, pos)
+		for k := 0; k <= len(runes); k++ {
+			atEnd := k == len(runes)
+			next := false
+			if !atEnd {
+				next = em.active() && inRange(em, pos+k)
+			}
+			if atEnd || next != curEmph {
+				segBg := bg
+				if curEmph {
+					segBg = emphBg
+				}
+				emit(string(runes[segStart:k]), fg, segBg)
+				segStart = k
+				curEmph = next
+			}
 		}
+		pos += len(runes)
 	}
+
 	if used < codeWidth {
 		b.WriteString(lipgloss.NewStyle().Background(lipgloss.Color(bg)).Render(strings.Repeat(" ", codeWidth-used)))
 	}
 	return b.String()
 }
+
+func inRange(em emRange, idx int) bool { return idx >= em.Start && idx < em.End }
 
 func padBg(text, bg, fg string, width int) string {
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(fg)).Background(lipgloss.Color(bg)).Width(width).Render(text)

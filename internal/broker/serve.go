@@ -30,7 +30,7 @@ func Serve() error {
 
 	if err := writeMetadata(cfg); err != nil {
 		// Non-fatal: discovery still works via the well-known port.
-		fmt.Fprintln(os.Stderr, "hunk daemon: failed to write metadata:", err)
+		fmt.Fprintln(os.Stderr, "ghunk daemon: failed to write metadata:", err)
 	}
 	defer removeMetadata(cfg)
 
@@ -51,7 +51,7 @@ func Serve() error {
 		}
 	}()
 
-	fmt.Fprintf(os.Stderr, "hunk daemon serving on %s\n", cfg.HTTPOrigin())
+	fmt.Fprintf(os.Stderr, "ghunk daemon serving on %s\n", cfg.HTTPOrigin())
 	err = httpSrv.Serve(ln)
 	close(stop)
 	if err == http.ErrServerClosed {

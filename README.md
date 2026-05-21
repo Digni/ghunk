@@ -22,27 +22,27 @@ re-implements the same behavior with idiomatic Go and widely-used libraries:
 ## Install / build
 
 ```bash
-go build -o hunk ./cmd/hunk
+go build -o ghunk ./cmd/ghunk
 ```
 
 ## Usage
 
 ```bash
-hunk                              # show help
-hunk --version                    # print version
-hunk diff                         # review working-tree changes (incl. untracked)
-hunk diff --staged                # review staged changes
-hunk diff main...feature          # review a range
-hunk diff before.go after.go      # compare two files
-hunk show [ref]                   # review a commit (defaults to HEAD)
-hunk stash show [ref]             # review a stash entry (git only)
-hunk patch [file]                 # review a patch file, or stdin with `-`
-git diff | hunk patch -           # review a patch from stdin
-hunk pager                        # git core.pager wrapper with diff detection
-hunk difftool <left> <right> [p]  # git difftool file pairs
-hunk skill path                   # print the bundled review-skill path
-hunk daemon serve                 # run the local session broker daemon
-hunk session <subcommand>         # drive a live session (for agents)
+ghunk                              # show help
+ghunk --version                    # print version
+ghunk diff                         # review working-tree changes (incl. untracked)
+ghunk diff --staged                # review staged changes
+ghunk diff main...feature          # review a range
+ghunk diff before.go after.go      # compare two files
+ghunk show [ref]                   # review a commit (defaults to HEAD)
+ghunk stash show [ref]             # review a stash entry (git only)
+ghunk patch [file]                 # review a patch file, or stdin with `-`
+git diff | ghunk patch -           # review a patch from stdin
+ghunk pager                        # git core.pager wrapper with diff detection
+ghunk difftool <left> <right> [p]  # git difftool file pairs
+ghunk skill path                   # print the bundled review-skill path
+ghunk daemon serve                 # run the local session broker daemon
+ghunk session <subcommand>         # drive a live session (for agents)
 ```
 
 When stdout is a TTY, review commands open the interactive viewer. When piped or
@@ -58,8 +58,8 @@ when `--pager` is used, they render a static colored diff.
 ### Config
 
 Layered TOML, low to high precedence: built-in defaults → user config
-(`~/.config/hunk/config.toml` or `$XDG_CONFIG_HOME/hunk/config.toml`) → repo
-config (`.hunk/config.toml`) → per-command `[diff]`/`[show]`/… section →
+(`~/.config/ghunk/config.toml` or `$XDG_CONFIG_HOME/ghunk/config.toml`) → repo
+config (`.ghunk/config.toml`) → per-command `[diff]`/`[show]`/… section →
 `[pager]` section (pager mode only) → CLI flags.
 
 ```toml
@@ -75,9 +75,9 @@ agent_notes = false
 
 ### Session daemon (agent control)
 
-`hunk daemon serve` runs a loopback websocket + HTTP broker (default
-`127.0.0.1:47657`, override with `HUNK_MCP_HOST`/`HUNK_MCP_PORT`). Interactive
-sessions auto-register with it, and agents drive them via `hunk session list /
+`ghunk daemon serve` runs a loopback websocket + HTTP broker (default
+`127.0.0.1:47657`, override with `GHUNK_MCP_HOST`/`GHUNK_MCP_PORT`). Interactive
+sessions auto-register with it, and agents drive them via `ghunk session list /
 get / context / review / navigate / comment …`, which talk to the daemon over
 HTTP. The wire protocol field names match the original so a mixed fleet stays
 compatible.
@@ -85,7 +85,7 @@ compatible.
 ## Architecture
 
 ```
-cmd/hunk                  # composition root: wires CLI -> subsystems
+cmd/ghunk                  # composition root: wires CLI -> subsystems
 internal/
   model       # shared Changeset / DiffFile / CliInput model
   cli         # cobra command tree, argument normalization
@@ -99,7 +99,7 @@ internal/
   tui         # bubbletea interactive viewer
   wire        # JSON envelopes shared by broker/session/tui
   broker      # session daemon: websocket /session + HTTP control API
-  session     # `hunk session` CLI side + TUI-side broker bridge
+  session     # `ghunk session` CLI side + TUI-side broker bridge
   paths, version
 ```
 
@@ -107,11 +107,11 @@ internal/
 
 Implemented and tested end to end: CLI surface; git/jj loaders; unified-diff
 parsing; two-file, patch, stdin, working-tree, commit, and stash sources; config
-layering; static colored rendering (split + stack); the interactive viewer; the
+layering; static colored rendering (split + stack); multi-line-context syntax
+highlighting and intra-line word-diff emphasis; the interactive viewer; the
 websocket daemon + session control protocol (verified with a full round-trip
 test).
 
-Not yet ported (clearly-marked follow-ups): line-level word-diff emphasis,
-`--watch` auto-reload wiring, `session reload` re-execution inside a live
-session, terminal light/dark auto-detection, and row virtualization tuning for
-very large changesets.
+Not yet ported (clearly-marked follow-ups): `--watch` auto-reload wiring,
+`session reload` re-execution inside a live session, terminal light/dark
+auto-detection, and row virtualization tuning for very large changesets.

@@ -23,7 +23,7 @@ var (
 	reMinus    = regexp.MustCompile(`(?m)^--- `)
 	rePlus     = regexp.MustCompile(`(?m)^\+\+\+ `)
 	reHunk     = regexp.MustCompile(`(?m)^@@ `)
-	reHunkRecv = regexp.MustCompile(`(^|\s)hunk(\s|$)`)
+	reHunkRecv = regexp.MustCompile(`(^|\s)g?hunk(\s|$)`)
 )
 
 // LooksLikePatch reports whether text resembles a unified diff.

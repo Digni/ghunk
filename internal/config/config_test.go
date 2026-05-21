@@ -13,16 +13,16 @@ func TestResolveLayering(t *testing.T) {
 	// User config sets a theme; repo config overrides line_numbers; a [diff]
 	// section narrows it further; CLI flags win over everything.
 	xdg := filepath.Join(dir, "xdg")
-	os.MkdirAll(filepath.Join(xdg, "hunk"), 0o755)
-	os.WriteFile(filepath.Join(xdg, "hunk", "config.toml"), []byte(`
+	os.MkdirAll(filepath.Join(xdg, "ghunk"), 0o755)
+	os.WriteFile(filepath.Join(xdg, "ghunk", "config.toml"), []byte(`
 theme = "midnight"
 line_numbers = true
 mode = "split"
 `), 0o644)
 
 	repo := filepath.Join(dir, "repo")
-	os.MkdirAll(filepath.Join(repo, ".hunk"), 0o755)
-	os.WriteFile(filepath.Join(repo, ".hunk", "config.toml"), []byte(`
+	os.MkdirAll(filepath.Join(repo, ".ghunk"), 0o755)
+	os.WriteFile(filepath.Join(repo, ".ghunk", "config.toml"), []byte(`
 line_numbers = false
 [diff]
 wrap_lines = true

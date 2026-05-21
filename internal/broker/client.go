@@ -49,7 +49,7 @@ func (c *Client) EnsureDaemon() error {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return fmt.Errorf("hunk daemon did not become ready at %s", c.cfg.HTTPOrigin())
+	return fmt.Errorf("ghunk daemon did not become ready at %s", c.cfg.HTTPOrigin())
 }
 
 func (c *Client) ping() bool {

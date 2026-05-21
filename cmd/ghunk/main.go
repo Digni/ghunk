@@ -70,7 +70,7 @@ func inputKind(in model.CliInput) string {
 
 func main() {
 	if err := cli.Execute(runner{}); err != nil {
-		fmt.Fprintln(os.Stderr, "hunk:", err)
+		fmt.Fprintln(os.Stderr, "ghunk:", err)
 		os.Exit(1)
 	}
 }
